@@ -1,5 +1,7 @@
 <# Monitor and Deploy ScreenConnect - Isaac Good
 
+1.8 / 2026-12-04
+    Fixed - No longer attempts to delete service if it's not present, which caused a false script failure with Syncro
 1.7 / 2026-11-02
     Added - Option to add a random delay before downloading the installer to avoid overwhelming the server during mass deployments
 1.6 / 2026-09-13
@@ -126,7 +128,9 @@ function Install-SC {
     Get-ChildItem "HKLM:\SOFTWARE\Classes\Installer\Products\*\" | Get-ItemProperty | Where-Object ProductName -Like "$ServiceName" | Remove-Item -Recurse -Force
     Get-ChildItem "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\" | Get-ItemProperty | Where-Object DisplayName -Like "$ServiceName" | Remove-Item -Recurse -Force
     Get-ChildItem "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\" | Get-ItemProperty | Where-Object DisplayName -Like "$ServiceName" | Remove-Item -Recurse -Force
-    sc.exe delete $ServiceName # not using Remove-Service to maintain PS5 compatibility
+    if ((Get-Service $ServiceName -ErrorAction SilentlyContinue)) {
+        sc.exe delete $ServiceName # not using Remove-Service to maintain PS5 compatibility
+    }
     Stop-Process -Name msiexec -Force -ErrorAction SilentlyContinue
     # Get Company Name
     if ($Datto) { $CompanyName = $env:CS_PROFILE_NAME }
